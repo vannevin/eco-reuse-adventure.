@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eco Reuse Adventure</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(135deg,#e8f7e8,#d9f1ff);color:#173b2a}
+.container{max-width:900px;margin:auto;padding:22px}
+.card{background:#fff;border-radius:24px;padding:24px;box-shadow:0 10px 30px #173b2a22;margin:18px 0}
+h1{font-size:clamp(32px,7vw,58px);margin:0 0 8px;color:#126b3a}
+h2{margin-top:0}
+.subtitle{font-size:18px}
+button{border:0;border-radius:14px;padding:13px 18px;font-weight:700;cursor:pointer;background:#16834a;color:#fff;margin:5px}
+button:hover{filter:brightness(1.08)}
+button.secondary{background:#176a91}
+button.warn{background:#e58a19}
+.badge{display:inline-block;background:#dff5e7;padding:7px 11px;border-radius:99px;font-weight:700}
+.hidden{display:none}
+.progress{height:12px;background:#dce8df;border-radius:99px;overflow:hidden;margin:15px 0}
+.bar{height:100%;background:#22a65b;width:0%;transition:.3s}
+.answers button{display:block;width:100%;text-align:left;background:#f1f7f3;color:#173b2a;border:2px solid #d5e8da}
+.answers button.correct{background:#c9f1d5;border-color:#1e9c52}
+.answers button.wrong{background:#ffd9d4;border-color:#d94b3d}
+.score{font-size:28px;font-weight:800;color:#126b3a}
+.sort-area{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bin{min-height:150px;border:3px dashed #9ac5a8;border-radius:18px;padding:15px;text-align:center;background:#f7fff9}
+.item{padding:14px;background:#fff;border:2px solid #cfe0d4;border-radius:14px;margin:8px 0;cursor:pointer;font-weight:700}
+.item.selected{border-color:#16834a;background:#e5f7ea}
+.small{font-size:14px;color:#4d6b59}
+@media(max-width:650px){.sort-area{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <span class="badge">🌱 Mini Game Edukasi</span>
+    <h1>Eco Reuse Adventure</h1>
+    <p class="subtitle">Selamatkan lingkungan dengan memilih tindakan yang tepat, mengenal kebutuhan tumbuhan, dan mengubah botol bekas menjadi karya bermanfaat!</p>
+    <button onclick="startGame()">Mulai Petualangan 🚀</button>
+  </div>
+
+  <div id="game" class="card hidden">
+    <div><b id="stage">Misi 1</b> · <span id="score">0</span> poin</div>
+    <div class="progress"><div id="bar" class="bar"></div></div>
+    <h2 id="question"></h2>
+    <div id="answers" class="answers"></div>
+    <p id="feedback" class="small"></p>
+    <button id="next" class="secondary hidden" onclick="nextQuestion()">Lanjut ➜</button>
+  </div>
+
+  <div id="sortGame" class="card hidden">
+    <h2>♻️ Misi Bonus: Pilah dengan Tepat!</h2>
+    <p>Klik benda, lalu pilih kategori yang paling sesuai: <b>Reuse</b>, <b>Reduce</b>, atau <b>Recycle</b>.</p>
+    <div id="items"></div>
+    <div class="sort-area">
+      <div class="bin"><h3>🔁 REUSE</h3><p>Gunakan kembali barang yang masih layak.</p><button onclick="chooseBin('reuse')">Pilih Reuse</button></div>
+      <div class="bin"><h3>📉 REDUCE</h3><p>Kurangi penggunaan barang/sampah.</p><button onclick="chooseBin('reduce')">Pilih Reduce</button></div>
+      <div class="bin"><h3>♻️ RECYCLE</h3><p>Olah kembali menjadi bahan/produk baru.</p><button onclick="chooseBin('recycle')">Pilih Recycle</button></div>
+    </div>
+    <p id="sortFeedback" class="small"></p>
+  </div>
+
+  <div id="finish" class="card hidden">
+    <h2>🎉 Petualangan Selesai!</h2>
+    <p class="score" id="finalScore"></p>
+    <p id="message"></p>
+    <button onclick="location.reload()">Main Lagi 🔄</button>
+    <p class="small">Pesan utama: satu botol bekas yang digunakan kembali adalah satu langkah kecil menuju lingkungan yang lebih bersih.</p>
+  </div>
+</div>
+
+<script>
+const questions=[
+ {q:"Apa arti prinsip Reuse?",a:["Menggunakan kembali barang yang masih layak","Mengubah semua sampah menjadi bahan baru","Mengurangi jumlah air yang digunakan","Membuang barang setelah sekali pakai"],c:0,e:"Reuse berarti menggunakan kembali barang tanpa proses pengubahan bentuk yang kompleks."},
+ {q:"Apa contoh Reuse yang tepat untuk botol plastik?",a:["Membuangnya ke sungai","Menjadikannya pot tanaman","Membakarnya","Membiarkannya menumpuk"],c:1,e:"Botol bekas dapat dimanfaatkan sebagai pot tanaman atau wadah yang aman dan sesuai fungsi."},
+ {q:"Bagian tumbuhan yang menyerap air dan unsur hara adalah…",a:["Daun","Bunga","Akar","Buah"],c:2,e:"Akar menyerap air dan mineral serta membantu menopang tumbuhan."},
+ {q:"Di bagian mana fotosintesis terutama berlangsung?",a:["Daun","Akar","Biji","Kulit batang"],c:0,e:"Daun merupakan tempat utama fotosintesis dan pertukaran gas melalui stomata."},
+ {q:"Gas yang digunakan tumbuhan dalam fotosintesis adalah…",a:["CO₂","O₂ saja","Helium","Uap bensin"],c:0,e:"Karbon dioksida (CO₂) bersama air digunakan dalam proses fotosintesis dengan energi cahaya."},
+ {q:"Jaringan yang mengangkut air dan mineral dari akar adalah…",a:["Floem","Xilem","Stomata","Palisade"],c:1,e:"Xilem mengangkut air dan mineral, sedangkan floem mengangkut hasil fotosintesis."},
+ {q:"Sebelum menggunakan botol bekas sebagai pot, langkah yang penting adalah…",a:["Langsung dipakai tanpa dibersihkan","Membersihkan dan memastikan aman digunakan","Membakarnya","Mengisinya dengan bahan berbahaya"],c:1,e:"Botol perlu dipilah, dibersihkan, dan dimodifikasi dengan aman."},
+ {q:"Tujuan utama proyek Reuse adalah…",a:["Menambah sampah rumah tangga","Mengurangi pemanfaatan barang","Memanfaatkan kembali barang agar lebih berguna","Membuat sampah lebih banyak"],c:2,e:"Reuse membantu memperpanjang masa guna barang dan dapat mengurangi volume sampah."}
+];
+let i=0,score=0,selected=null;
+function startGame(){document.querySelector('.container>.card').classList.add('hidden');document.getElementById('game').classList.remove('hidden');renderQ();}
+function renderQ(){
+ document.getElementById('stage').textContent=`Misi ${i+1} dari ${questions.length}`;
+ document.getElementById('score').textContent=score;
+ document.getElementById('bar').style.width=(i/questions.length*100)+'%';
+ const x=questions[i]; document.getElementById('question').textContent=x.q;
+ const box=document.getElementById('answers'); box.innerHTML='';
+ document.getElementById('feedback').textContent='';
+ document.getElementById('next').classList.add('hidden');
+ x.a.forEach((ans,n)=>{let b=document.createElement('button');b.textContent=String.fromCharCode(65+n)+'. '+ans;b.onclick=()=>answer(n,b);box.appendChild(b)});
+}
+function answer(n,btn){
+ const x=questions[i], buttons=[...document.querySelectorAll('#answers button')];
+ buttons.forEach(b=>b.disabled=true);
+ if(n===x.c){score+=10;btn.classList.add('correct');document.getElementById('feedback').textContent='✅ Benar! '+x.e}
+ else{btn.classList.add('wrong');buttons[x.c].classList.add('correct');document.getElementById('feedback').textContent='💡 Belum tepat. '+x.e}
+ document.getElementById('score').textContent=score;document.getElementById('next').classList.remove('hidden');
+}
+function nextQuestion(){i++;if(i<questions.length)renderQ();else{document.getElementById('game').classList.add('hidden');startSort()}}
+const sortItems=[
+ ["Botol bekas dijadikan pot","reuse"],["Membawa botol minum isi ulang","reduce"],["Botol plastik diolah menjadi bahan plastik baru","recycle"],["Memakai kembali kotak yang masih bagus sebagai tempat alat tulis","reuse"]
+];
+let si=0;
+function startSort(){document.getElementById('sortGame').classList.remove('hidden');renderItem()}
+function renderItem(){selected=null;document.getElementById('sortFeedback').textContent='';const box=document.getElementById('items');box.innerHTML='';let d=document.createElement('div');d.className='item selected';d.textContent='🎯 '+sortItems[si][0];d.onclick=()=>selected=sortItems[si][1];box.appendChild(d)}
+function chooseBin(type){
+ if(!selected){document.getElementById('sortFeedback').textContent='Pilih benda dulu.';return}
+ if(type===selected){score+=5;si++;if(si>=sortItems.length){finish()}else{document.getElementById('sortFeedback').textContent='✅ Tepat! +5 poin';renderItem()}}
+ else document.getElementById('sortFeedback').textContent='❌ Coba lagi, pikirkan apakah barang digunakan kembali, dikurangi pemakaiannya, atau diolah menjadi bahan baru.'
+}
+function finish(){
+ document.getElementById('sortGame').classList.add('hidden');document.getElementById('finish').classList.remove('hidden');
+ document.getElementById('finalScore').textContent='Skor akhir: '+score+' poin';
+ document.getElementById('message').textContent=score>=105?'🏆 Hebat! Kamu Eco Champion!':score>=80?'🌿 Keren! Kamu sudah paham dasar Reuse dan tumbuhan.':'🌱 Bagus! Terus belajar dan praktikkan Reuse di kehidupan sehari-hari.';
+}
+</script>
+</body>
+</html>
